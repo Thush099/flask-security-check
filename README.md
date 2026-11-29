@@ -14,6 +14,10 @@ Flask leaves security-critical settings (secret keys, cookie flags, debug mode) 
 | MEDIUM | `SESSION_COOKIE_SECURE` not enabled | Cookies can travel over plain HTTP |
 | MEDIUM | `SESSION_COOKIE_HTTPONLY` not enabled | JavaScript can read session cookies |
 | MEDIUM | `SESSION_COOKIE_SAMESITE='None'` | Cross-site cookies increase CSRF risk |
+| MEDIUM | `SESSION_COOKIE_DOMAIN` starts with `.` | Cookies leak to all subdomains |
+| MEDIUM | `MAX_CONTENT_LENGTH` not set | Large payloads can exhaust memory (DoS) |
+| MEDIUM | `PERMANENT_SESSION_LIFETIME` > 30 days | Sessions live too long |
+| MEDIUM | `PREFERRED_URL_SCHEME='http'` | Data sent over plain HTTP |
 | LOW | `SESSION_COOKIE_SAMESITE` not set | No explicit SameSite policy |
 
 ## Install

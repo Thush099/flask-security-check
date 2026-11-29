@@ -1,10 +1,14 @@
 """Pure security checks over a Flask config mapping (no Flask import needed)."""
 from __future__ import annotations
 
+import re
+
 WEAK_SECRET_KEYS = {
     "dev", "secret", "changeme", "change-me", "change me", "password",
     "flask", "key", "test", "default", "please-change", "",
 }
+
+MAX_SAFE_SESSION_LIFETIME_DAYS = 30
 
 
 def check_config(config: dict) -> list:
@@ -40,6 +44,41 @@ def check_config(config: dict) -> list:
     elif str(samesite).lower() == "none":
         add("medium", "SESSION_COOKIE_SAMESITE",
             "SESSION_COOKIE_SAMESITE='None' allows cross-site cookies — use 'Lax'/'Strict' unless required.")
+
+    # SESSION_COOKIE_DOMAIN — overly broad scope
+    cookie_domain = config.get("SESSION_COOKIE_DOMAIN")
+    if isinstance(cookie_domain, str) and cookie_domain.startswith("."):
+        add("medium", "SESSION_COOKIE_DOMAIN",
+            f"SESSION_COOKIE_DOMAIN='{cookie_domain}' is overly broad — it sends cookies to all subdomains. Use an exact domain.")
+
+    # MAX_CONTENT_LENGTH — DoS protection
+    if config.get("MAX_CONTENT_LENGTH") is None:
+        add("medium", "MAX_CONTENT_LENGTH",
+            "MAX_CONTENT_LENGTH is not set — large payloads can exhaust memory (DoS risk). Set a byte limit.")
+
+    # PERMANENT_SESSION_LIFETIME — overly long sessions
+    lifetime = config.get("PERMANENT_SESSION_LIFETIME")
+    if lifetime is not None:
+        try:
+            from datetime import timedelta
+            if isinstance(lifetime, timedelta):
+                days = lifetime.days
+            elif isinstance(lifetime, (int, float)):
+                days = lifetime / 86400  # seconds to days
+            else:
+                days = None
+            if days is not None and days > MAX_SAFE_SESSION_LIFETIME_DAYS:
+                add("medium", "PERMANENT_SESSION_LIFETIME",
+                    f"PERMANENT_SESSION_LIFETIME is {days:.0f} days — sessions live too long. "
+                    f"Use {MAX_SAFE_SESSION_LIFETIME_DAYS} days or less.")
+        except Exception:
+            pass
+
+    # PREFERRED_URL_SCHEME — HTTP in production
+    scheme = config.get("PREFERRED_URL_SCHEME")
+    if scheme == "http":
+        add("medium", "PREFERRED_URL_SCHEME",
+            "PREFERRED_URL_SCHEME='http' — use 'https' in production to protect data in transit.")
 
     return findings
 
