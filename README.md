@@ -1,0 +1,83 @@
+# flask-security-check
+
+A small, zero-dependency security linter for Flask app configuration — think Django's `python manage.py check --deploy`, but for Flask.
+
+Flask leaves security-critical settings (secret keys, cookie flags, debug mode) to the developer. This tool statically inspects your config source and flags common misconfigurations before they ship.
+
+## What it checks
+
+| Severity | Key | Why it matters |
+|---|---|---|
+| HIGH | `SECRET_KEY` missing / weak / short | Sessions and signing are forgeable |
+| HIGH | `DEBUG=True` | Exposes the interactive debugger in production |
+| MEDIUM | `TESTING=True` | Disables error handling behavior |
+| MEDIUM | `SESSION_COOKIE_SECURE` not enabled | Cookies can travel over plain HTTP |
+| MEDIUM | `SESSION_COOKIE_HTTPONLY` not enabled | JavaScript can read session cookies |
+| MEDIUM | `SESSION_COOKIE_SAMESITE='None'` | Cross-site cookies increase CSRF risk |
+| LOW | `SESSION_COOKIE_SAMESITE` not set | No explicit SameSite policy |
+
+## Install
+
+```bash
+pip install flask-security-check
+```
+
+Or from source:
+
+```bash
+git clone https://github.com/ThushanthM/flask-security-check.git
+cd flask-security-check
+pip install -e .
+```
+
+## Usage
+
+Check a config file (reads UPPERCASE assignments via AST — it never imports your app):
+
+```bash
+flask-security-check config.py
+# or
+python -m flask_security_check config.py
+```
+
+Pass config inline:
+
+```bash
+flask-security-check --config 'DEBUG=True,SECRET_KEY="dev"'
+```
+
+JSON output for CI:
+
+```bash
+flask-security-check config.py --json
+```
+
+Example output:
+
+```
+Security findings [2 high, 2 medium, 1 low]
+---------------------------------------------
+[HIGH] SECRET_KEY: SECRET_KEY is a weak/default value — use a long random string.
+[HIGH] DEBUG: DEBUG=True exposes the interactive debugger — disable in production.
+[MEDIUM] SESSION_COOKIE_SECURE: SESSION_COOKIE_SECURE is not enabled — session cookies can travel over plain HTTP.
+[MEDIUM] SESSION_COOKIE_HTTPONLY: SESSION_COOKIE_HTTPONLY is not enabled — JavaScript can read the session cookie.
+[LOW] SESSION_COOKIE_SAMESITE: SESSION_COOKIE_SAMESITE is not set — use 'Lax' or 'Strict' to reduce CSRF risk.
+```
+
+## How it works
+
+- **Static, safe**: parses your config with Python's `ast` module. It does not import or execute your application code.
+- **Config convention**: collects UPPERCASE literal assignments (module-level or inside a `Config` class), matching Flask's config style.
+- **Non-literal values** (e.g. `SECRET_KEY = os.environ.get(...)`) are skipped rather than guessed.
+
+## Development
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+pytest -q
+```
+
+## License
+
+MIT

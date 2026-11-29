@@ -1,0 +1,81 @@
+"""CLI entry point: python -m flask_security_check OR flask-security-check."""
+from __future__ import annotations
+
+import argparse
+import ast
+import sys
+
+from .checks import check_config, summarize
+from .loader import extract_config
+
+
+def main(argv: list | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="flask-security-check",
+        description="Check a Flask app's config for common security misconfigurations.",
+    )
+    parser.add_argument(
+        "source", nargs="?", default=None,
+        help="Python source file containing Flask config (class Config: KEY = value or KEY = value).",
+    )
+    parser.add_argument(
+        "--config", dest="config_str", default=None,
+        help='Config dict as KEY=value,KEY=value (e.g. DEBUG=True,SECRET_KEY="mykey").',
+    )
+    parser.add_argument(
+        "--json", action="store_true",
+        help="Output findings as JSON.",
+    )
+    args = parser.parse_args(argv)
+
+    findings: list = []
+    if args.source:
+        try:
+            source = open(args.source).read()
+        except Exception as e:
+            print(f"Error reading {args.source}: {e}", file=sys.stderr)
+            return 1
+        config = extract_config(source)
+        if not config:
+            print("Warning: no Flask config keys found in the source file.", file=sys.stderr)
+        findings = check_config(config)
+    elif args.config_str:
+        # Parse KEY=value,KEY=value pairs
+        config = {}
+        for pair in args.config_str.split(","):
+            pair = pair.strip()
+            if "=" not in pair:
+                print(f"Skipping malformed pair: {pair}", file=sys.stderr)
+                continue
+            key, val = pair.split("=", 1)
+            key = key.strip()
+            val = val.strip()
+            # Attempt safe literal eval (no arbitrary code execution)
+            try:
+                config[key] = ast.literal_eval(val)
+            except Exception:
+                config[key] = val  # keep as string fallback
+        findings = check_config(config)
+    else:
+        parser.print_help()
+        return 0
+
+    if not findings:
+        print("✅ No security issues found.")
+    else:
+        if args.json:
+            import json
+            print(json.dumps(findings, indent=2))
+        else:
+            counts = summarize(findings)
+            header = f"Security findings [{counts['high']} high, {counts['medium']} medium, {counts['low']} low]"
+            print(header)
+            print("-" * len(header))
+            for f in findings:
+                print(f"[{f['severity'].upper()}] {f['key']}: {f['message']}")
+
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
