@@ -1,7 +1,7 @@
 """Pure security checks over a Flask config mapping (no Flask import needed)."""
 from __future__ import annotations
 
-import re
+from .loader import UNRESOLVED
 
 WEAK_SECRET_KEYS = {
     "dev", "secret", "changeme", "change-me", "change me", "password",
@@ -19,26 +19,34 @@ def check_config(config: dict) -> list:
         findings.append({"severity": severity, "key": key, "message": message})
 
     secret = config.get("SECRET_KEY")
-    if not secret:
+    if secret is UNRESOLVED:
+        pass  # set from the environment/at runtime — nothing to judge statically
+    elif not secret:
         add("high", "SECRET_KEY", "SECRET_KEY is not set — sessions and signing are insecure.")
     elif isinstance(secret, str) and secret.strip().lower() in WEAK_SECRET_KEYS:
         add("high", "SECRET_KEY", "SECRET_KEY is a weak/default value — use a long random string.")
     elif isinstance(secret, str) and len(secret) < 16:
         add("medium", "SECRET_KEY", "SECRET_KEY is short — use at least 32 random characters.")
 
-    if config.get("DEBUG"):
+    debug = config.get("DEBUG")
+    if debug is not UNRESOLVED and debug:
         add("high", "DEBUG", "DEBUG=True exposes the interactive debugger — disable in production.")
-    if config.get("TESTING"):
+    testing = config.get("TESTING")
+    if testing is not UNRESOLVED and testing:
         add("medium", "TESTING", "TESTING=True disables error handling — disable in production.")
 
-    if config.get("SESSION_COOKIE_SECURE", False) is False:
+    secure = config.get("SESSION_COOKIE_SECURE", False)
+    if secure is not UNRESOLVED and secure is False:
         add("medium", "SESSION_COOKIE_SECURE",
             "SESSION_COOKIE_SECURE is not enabled — session cookies can travel over plain HTTP.")
-    if config.get("SESSION_COOKIE_HTTPONLY", False) is False:
+    httponly = config.get("SESSION_COOKIE_HTTPONLY", False)
+    if httponly is not UNRESOLVED and httponly is False:
         add("medium", "SESSION_COOKIE_HTTPONLY",
             "SESSION_COOKIE_HTTPONLY is not enabled — JavaScript can read the session cookie.")
     samesite = config.get("SESSION_COOKIE_SAMESITE")
-    if samesite is None:
+    if samesite is UNRESOLVED:
+        pass
+    elif samesite is None:
         add("low", "SESSION_COOKIE_SAMESITE",
             "SESSION_COOKIE_SAMESITE is not set — use 'Lax' or 'Strict' to reduce CSRF risk.")
     elif str(samesite).lower() == "none":
@@ -52,7 +60,8 @@ def check_config(config: dict) -> list:
             f"SESSION_COOKIE_DOMAIN='{cookie_domain}' is overly broad — it sends cookies to all subdomains. Use an exact domain.")
 
     # MAX_CONTENT_LENGTH — DoS protection
-    if config.get("MAX_CONTENT_LENGTH") is None:
+    max_length = config.get("MAX_CONTENT_LENGTH")
+    if max_length is not UNRESOLVED and max_length is None:
         add("medium", "MAX_CONTENT_LENGTH",
             "MAX_CONTENT_LENGTH is not set — large payloads can exhaust memory (DoS risk). Set a byte limit.")
 

@@ -37,3 +37,22 @@ def test_json_output_and_exit_code(tmp_path, capsys):
 def test_missing_file_exits_nonzero(tmp_path, capsys):
     assert main([str(tmp_path / "nope.py")]) == 1
     assert "Error reading" in capsys.readouterr().err
+
+
+def test_bare_false_word_is_parsed_as_false(capsys):
+    # Regression: `DEBUG=false` used to become the string "false" (truthy) and
+    # report a HIGH finding for a config that disables debugging.
+    rc = main([
+        "--config",
+        'DEBUG=false,TESTING=false,SECRET_KEY="a-long-random-secret-key-value-8f3a",'
+        "SESSION_COOKIE_SECURE=true,SESSION_COOKIE_HTTPONLY=true,"
+        "SESSION_COOKIE_SAMESITE='Lax',MAX_CONTENT_LENGTH=16777216,"
+        "PREFERRED_URL_SCHEME='https'",
+    ])
+    assert rc == 0
+    assert "No security issues" in capsys.readouterr().out
+
+
+def test_bare_true_word_is_parsed_as_true(capsys):
+    assert main(["--config", "DEBUG=yes,SECRET_KEY=12345678901234567890"]) == 1
+    assert "[HIGH] DEBUG" in capsys.readouterr().out

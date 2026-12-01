@@ -88,7 +88,12 @@ $ echo $?
 
 - **Static, safe**: parses your config with Python's `ast` module. It does not import or execute your application code.
 - **Config convention**: collects UPPERCASE literal assignments (module-level or inside a `Config` class), matching Flask's config style.
-- **Non-literal values** (e.g. `SECRET_KEY = os.environ.get(...)`) are skipped rather than guessed.
+- **Non-literal values** are recorded as *present but unknown*, not as missing: a config
+  with `SECRET_KEY = os.environ["SECRET_KEY"]` or `PERMANENT_SESSION_LIFETIME =
+  timedelta(days=7)` passes instead of being reported as unset. Simple arithmetic such as
+  `MAX_CONTENT_LENGTH = 16 * 1024 * 1024` is folded to its value.
+- `--config` accepts bare `true`/`false`/`none` words, so `DEBUG=false` from a shell or CI
+  yaml means what it says.
 
 ## Development
 

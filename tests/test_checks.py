@@ -112,3 +112,36 @@ class TestNewChecks:
                   "PREFERRED_URL_SCHEME": "https"}
         findings = check_config(config)
         assert not any(f["key"] == "PREFERRED_URL_SCHEME" for f in findings)
+
+
+def test_env_secret_key_is_not_reported_missing():
+    from flask_security_check.loader import UNRESOLVED
+
+    config = {
+        "SECRET_KEY": UNRESOLVED,
+        "SESSION_COOKIE_SECURE": True,
+        "SESSION_COOKIE_HTTPONLY": True,
+        "SESSION_COOKIE_SAMESITE": "Lax",
+        "MAX_CONTENT_LENGTH": UNRESOLVED,
+    }
+    assert check_config(config) == []
+
+
+def test_hardened_real_world_config_is_clean():
+    from flask_security_check.loader import extract_config
+
+    src = (
+        "import os\n"
+        "from datetime import timedelta\n"
+        "class Config:\n"
+        "    SECRET_KEY = os.environ[\"SECRET_KEY\"]\n"
+        "    DEBUG = False\n"
+        "    TESTING = False\n"
+        "    PREFERRED_URL_SCHEME = \"https\"\n"
+        "    SESSION_COOKIE_SECURE = True\n"
+        "    SESSION_COOKIE_HTTPONLY = True\n"
+        "    SESSION_COOKIE_SAMESITE = \"Lax\"\n"
+        "    PERMANENT_SESSION_LIFETIME = timedelta(days=7)\n"
+        "    MAX_CONTENT_LENGTH = 16 * 1024 * 1024\n"
+    )
+    assert check_config(extract_config(src)) == []

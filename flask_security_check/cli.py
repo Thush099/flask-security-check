@@ -8,6 +8,10 @@ import sys
 from .checks import check_config, summarize
 from .loader import extract_config
 
+_TRUE_WORDS = {"true", "yes", "on"}
+_FALSE_WORDS = {"false", "no", "off"}
+_NULL_WORDS = {"none", "null"}
+
 
 def main(argv: list | None = None) -> int:
     parser = argparse.ArgumentParser(
@@ -58,7 +62,17 @@ def main(argv: list | None = None) -> int:
             try:
                 config[key] = ast.literal_eval(val)
             except Exception:
-                config[key] = val  # keep as string fallback
+                # `DEBUG=false` in a shell must not become the truthy string
+                # "false"; accept bare words like a shell/CI config would.
+                word = val.strip().lower()
+                if word in _TRUE_WORDS:
+                    config[key] = True
+                elif word in _FALSE_WORDS:
+                    config[key] = False
+                elif word in _NULL_WORDS:
+                    config[key] = None
+                else:
+                    config[key] = val  # keep as string fallback
         findings = check_config(config)
     else:
         parser.print_help()
