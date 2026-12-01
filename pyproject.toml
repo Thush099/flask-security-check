@@ -3,7 +3,7 @@ name = "flask-security-check"
 version = "0.1.0"
 description = "Check Flask app config for common security misconfigurations (Django's check --deploy, but for Flask)."
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 license = { text = "MIT" }
 keywords = ["flask", "security", "audit", "config", "linter"]
 classifiers = [
