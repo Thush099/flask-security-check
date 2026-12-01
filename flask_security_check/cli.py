@@ -26,12 +26,16 @@ def main(argv: list | None = None) -> int:
         "--json", action="store_true",
         help="Output findings as JSON.",
     )
+    parser.add_argument(
+        "--warn-only", action="store_true",
+        help="Always exit 0, even when findings exist (default: exit 1 on findings).",
+    )
     args = parser.parse_args(argv)
 
     findings: list = []
     if args.source:
         try:
-            source = open(args.source).read()
+            source = open(args.source, encoding="utf-8").read()
         except Exception as e:
             print(f"Error reading {args.source}: {e}", file=sys.stderr)
             return 1
@@ -62,19 +66,19 @@ def main(argv: list | None = None) -> int:
 
     if not findings:
         print("✅ No security issues found.")
+        return 0
+    if args.json:
+        import json
+        print(json.dumps(findings, indent=2))
     else:
-        if args.json:
-            import json
-            print(json.dumps(findings, indent=2))
-        else:
-            counts = summarize(findings)
-            header = f"Security findings [{counts['high']} high, {counts['medium']} medium, {counts['low']} low]"
-            print(header)
-            print("-" * len(header))
-            for f in findings:
-                print(f"[{f['severity'].upper()}] {f['key']}: {f['message']}")
+        counts = summarize(findings)
+        header = f"Security findings [{counts['high']} high, {counts['medium']} medium, {counts['low']} low]"
+        print(header)
+        print("-" * len(header))
+        for f in findings:
+            print(f"[{f['severity'].upper()}] {f['key']}: {f['message']}")
 
-    return 0
+    return 1 if not args.warn_only else 0
 
 
 if __name__ == "__main__":

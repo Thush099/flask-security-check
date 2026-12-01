@@ -22,14 +22,17 @@ Flask leaves security-critical settings (secret keys, cookie flags, debug mode) 
 
 ## Install
 
+`flask-security-check` is not published on PyPI yet, so `pip install flask-security-check`
+will not work. Install it from the repository instead:
+
 ```bash
-pip install flask-security-check
+pip install "flask-security-check @ git+https://github.com/Thush099/flask-security-check.git"
 ```
 
-Or from source:
+Or from a clone:
 
 ```bash
-git clone https://github.com/ThushanthM/flask-security-check.git
+git clone https://github.com/Thush099/flask-security-check.git
 cd flask-security-check
 pip install -e .
 ```
@@ -59,13 +62,26 @@ flask-security-check config.py --json
 Example output:
 
 ```
-Security findings [2 high, 2 medium, 1 low]
----------------------------------------------
+$ flask-security-check --config 'DEBUG=True,SECRET_KEY="dev"'
+Security findings [2 high, 3 medium, 1 low]
+-------------------------------------------
 [HIGH] SECRET_KEY: SECRET_KEY is a weak/default value — use a long random string.
 [HIGH] DEBUG: DEBUG=True exposes the interactive debugger — disable in production.
 [MEDIUM] SESSION_COOKIE_SECURE: SESSION_COOKIE_SECURE is not enabled — session cookies can travel over plain HTTP.
 [MEDIUM] SESSION_COOKIE_HTTPONLY: SESSION_COOKIE_HTTPONLY is not enabled — JavaScript can read the session cookie.
 [LOW] SESSION_COOKIE_SAMESITE: SESSION_COOKIE_SAMESITE is not set — use 'Lax' or 'Strict' to reduce CSRF risk.
+[MEDIUM] MAX_CONTENT_LENGTH: MAX_CONTENT_LENGTH is not set — large payloads can exhaust memory (DoS risk). Set a byte limit.
+$ echo $?
+1
+```
+
+### Exit codes (CI)
+
+- `0` — no findings (or `--warn-only`, which never fails the build)
+- `1` — findings exist, or the input file could not be read
+
+```
+- run: flask-security-check app/config.py
 ```
 
 ## How it works

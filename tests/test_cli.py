@@ -1,0 +1,39 @@
+import json
+
+from flask_security_check.cli import main
+
+
+def test_findings_exit_nonzero_for_ci(capsys):
+    rc = main(["--config", 'DEBUG=True,SECRET_KEY="password"'])
+    out = capsys.readouterr().out
+    assert rc == 1
+    assert "HIGH" in out
+
+
+def test_warn_only_always_exits_zero(capsys):
+    assert main(["--config", 'DEBUG=True,SECRET_KEY="password"', "--warn-only"]) == 0
+
+
+def test_clean_config_exits_zero(capsys):
+    rc = main([
+        "--config",
+        'DEBUG=False,TESTING=False,SECRET_KEY="a-long-random-secret-key-value-8f3a",'
+        "SESSION_COOKIE_SECURE=True,SESSION_COOKIE_HTTPONLY=True,"
+        "SESSION_COOKIE_SAMESITE='Lax',MAX_CONTENT_LENGTH=16777216,"
+        "PREFERRED_URL_SCHEME='https'",
+    ])
+    assert rc == 0
+    assert "No security issues" in capsys.readouterr().out
+
+
+def test_json_output_and_exit_code(tmp_path, capsys):
+    cfg = tmp_path / "config.py"
+    cfg.write_text("DEBUG = True\nSECRET_KEY = 'password'\n", encoding="utf-8")
+    assert main([str(cfg), "--json"]) == 1
+    findings = json.loads(capsys.readouterr().out)
+    assert {f["key"] for f in findings} >= {"SECRET_KEY", "DEBUG"}
+
+
+def test_missing_file_exits_nonzero(tmp_path, capsys):
+    assert main([str(tmp_path / "nope.py")]) == 1
+    assert "Error reading" in capsys.readouterr().err
