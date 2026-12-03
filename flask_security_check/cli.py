@@ -79,7 +79,10 @@ def main(argv: list | None = None) -> int:
         return 0
 
     if not findings:
-        print("✅ No security issues found.")
+        if args.json:
+            print("[]")
+        else:
+            print("✅ No security issues found.")
         return 0
     if args.json:
         import json

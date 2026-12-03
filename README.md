@@ -59,6 +59,8 @@ JSON output for CI:
 flask-security-check config.py --json
 ```
 
+A clean config prints `[]`, so the output always parses as JSON.
+
 Example output:
 
 ```

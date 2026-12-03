@@ -56,3 +56,17 @@ def test_bare_false_word_is_parsed_as_false(capsys):
 def test_bare_true_word_is_parsed_as_true(capsys):
     assert main(["--config", "DEBUG=yes,SECRET_KEY=12345678901234567890"]) == 1
     assert "[HIGH] DEBUG" in capsys.readouterr().out
+
+
+def test_json_output_is_valid_for_a_clean_config(capsys):
+    rc = main([
+        "--config",
+        'DEBUG=False,TESTING=False,SECRET_KEY="a-long-random-secret-key-value-8f3a",'
+        "SESSION_COOKIE_SECURE=True,SESSION_COOKIE_HTTPONLY=True,"
+        "SESSION_COOKIE_SAMESITE='Lax',MAX_CONTENT_LENGTH=16777216,"
+        "PREFERRED_URL_SCHEME='https'",
+        "--json",
+    ])
+    out = capsys.readouterr().out
+    assert rc == 0
+    assert json.loads(out) == []
