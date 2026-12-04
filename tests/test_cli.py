@@ -39,6 +39,23 @@ def test_missing_file_exits_nonzero(tmp_path, capsys):
     assert "Error reading" in capsys.readouterr().err
 
 
+def test_invalid_python_source_exits_cleanly(tmp_path, capsys):
+    cfg = tmp_path / "bad.py"
+    cfg.write_text("DEBUG = True\nif:\n", encoding="utf-8")
+    assert main([str(cfg)]) == 1
+    captured = capsys.readouterr()
+    assert "Error parsing" in captured.err
+    assert "Traceback" not in captured.err
+
+
+def test_empty_config_is_checked_not_help(capsys):
+    assert main(["--config", ""]) == 1
+    captured = capsys.readouterr()
+    assert "SECRET_KEY" in captured.out
+    assert "usage:" not in captured.out
+    assert "Skipping malformed" not in captured.err
+
+
 def test_explicit_zero_cookie_flags_fail_ci(capsys):
  rc = main([
   "--config",
@@ -68,7 +85,7 @@ def test_bare_false_word_is_parsed_as_false(capsys):
 
 
 def test_bare_true_word_is_parsed_as_true(capsys):
-    assert main(["--config", "DEBUG=yes,SECRET_KEY=12345678901234567890"]) == 1
+    assert main(["--config", 'DEBUG=yes,SECRET_KEY="12345678901234567890"']) == 1
     assert "[HIGH] DEBUG" in capsys.readouterr().out
 
 

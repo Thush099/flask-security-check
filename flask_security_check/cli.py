@@ -39,19 +39,26 @@ def main(argv: list | None = None) -> int:
     findings: list = []
     if args.source:
         try:
-            source = open(args.source, encoding="utf-8").read()
-        except Exception as e:
+            with open(args.source, encoding="utf-8") as fh:
+                source = fh.read()
+        except (OSError, UnicodeError) as e:
             print(f"Error reading {args.source}: {e}", file=sys.stderr)
             return 1
-        config = extract_config(source)
+        try:
+            config = extract_config(source)
+        except (SyntaxError, ValueError) as e:
+            print(f"Error parsing {args.source}: {e}", file=sys.stderr)
+            return 1
         if not config:
             print("Warning: no Flask config keys found in the source file.", file=sys.stderr)
         findings = check_config(config)
-    elif args.config_str:
+    elif args.config_str is not None:
         # Parse KEY=value,KEY=value pairs
         config = {}
         for pair in args.config_str.split(","):
             pair = pair.strip()
+            if not pair:
+                continue
             if "=" not in pair:
                 print(f"Skipping malformed pair: {pair}", file=sys.stderr)
                 continue

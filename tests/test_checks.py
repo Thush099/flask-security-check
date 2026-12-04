@@ -61,6 +61,27 @@ def test_explicit_falsy_cookie_flags_are_flagged():
   assert "SESSION_COOKIE_HTTPONLY" in keys
 
 
+def test_weak_bytes_secret_key_flagged():
+    findings = check_config({"SECRET_KEY": b"dev"})
+    assert any(f["key"] == "SECRET_KEY" and f["severity"] == "high" for f in findings)
+
+
+def test_non_string_secret_key_flagged():
+    findings = check_config({"SECRET_KEY": 12345678901234567890})
+    assert any(
+        f["key"] == "SECRET_KEY"
+        and f["severity"] == "high"
+        and "type int" in f["message"]
+        for f in findings
+    )
+
+
+def test_uppercase_http_scheme_flagged():
+    config = {"SECRET_KEY": "x" * 40, "PREFERRED_URL_SCHEME": "HTTP"}
+    findings = check_config(config)
+    assert any(f["key"] == "PREFERRED_URL_SCHEME" and f["severity"] == "medium" for f in findings)
+
+
 def test_summarize_counts():
     config = {"DEBUG": True, "SECRET_KEY": "short"}
     counts = summarize(check_config(config))

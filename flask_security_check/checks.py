@@ -23,9 +23,18 @@ def check_config(config: dict) -> list:
         pass  # set from the environment/at runtime — nothing to judge statically
     elif not secret:
         add("high", "SECRET_KEY", "SECRET_KEY is not set — sessions and signing are insecure.")
-    elif isinstance(secret, str) and secret.strip().lower() in WEAK_SECRET_KEYS:
+    elif isinstance(secret, bytes):
+        text = secret.decode("utf-8", "replace").strip().lower()
+        if text in WEAK_SECRET_KEYS:
+            add("high", "SECRET_KEY", "SECRET_KEY is a weak/default value — use a long random string.")
+        elif len(secret) < 16:
+            add("medium", "SECRET_KEY", "SECRET_KEY is short — use at least 32 random characters.")
+    elif not isinstance(secret, str):
+        add("high", "SECRET_KEY",
+            f"SECRET_KEY has type {type(secret).__name__}; Flask needs a string or bytes to sign sessions.")
+    elif secret.strip().lower() in WEAK_SECRET_KEYS:
         add("high", "SECRET_KEY", "SECRET_KEY is a weak/default value — use a long random string.")
-    elif isinstance(secret, str) and len(secret) < 16:
+    elif len(secret) < 16:
         add("medium", "SECRET_KEY", "SECRET_KEY is short — use at least 32 random characters.")
 
     debug = config.get("DEBUG")
@@ -85,7 +94,7 @@ def check_config(config: dict) -> list:
 
     # PREFERRED_URL_SCHEME — HTTP in production
     scheme = config.get("PREFERRED_URL_SCHEME")
-    if scheme == "http":
+    if isinstance(scheme, str) and scheme.strip().lower() == "http":
         add("medium", "PREFERRED_URL_SCHEME",
             "PREFERRED_URL_SCHEME='http' — use 'https' in production to protect data in transit.")
 

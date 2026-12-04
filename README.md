@@ -8,7 +8,8 @@ Flask leaves security-critical settings (secret keys, cookie flags, debug mode) 
 
 | Severity | Key | Why it matters |
 |---|---|---|
-| HIGH | `SECRET_KEY` missing / weak / short | Sessions and signing are forgeable |
+| HIGH | `SECRET_KEY` missing / weak / wrong type | Sessions and signing are forgeable |
+| MEDIUM | `SECRET_KEY` shorter than 16 characters | Low-entropy keys are easier to guess |
 | HIGH | `DEBUG=True` | Exposes the interactive debugger in production |
 | MEDIUM | `TESTING=True` | Disables error handling behavior |
 | MEDIUM | `SESSION_COOKIE_SECURE` not enabled | Cookies can travel over plain HTTP |
@@ -80,7 +81,7 @@ $ echo $?
 ### Exit codes (CI)
 
 - `0` — no findings (or `--warn-only`, which never fails the build)
-- `1` — findings exist, or the input file could not be read
+- `1` — findings exist, or the input file could not be read or parsed
 
 ```
 - run: flask-security-check app/config.py
