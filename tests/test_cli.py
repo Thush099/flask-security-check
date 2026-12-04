@@ -39,6 +39,20 @@ def test_missing_file_exits_nonzero(tmp_path, capsys):
     assert "Error reading" in capsys.readouterr().err
 
 
+def test_explicit_zero_cookie_flags_fail_ci(capsys):
+ rc = main([
+  "--config",
+  'DEBUG=False,TESTING=False,SECRET_KEY="a-long-random-secret-key-value-8f3a",'
+  "SESSION_COOKIE_SECURE=0,SESSION_COOKIE_HTTPONLY=0,"
+  "SESSION_COOKIE_SAMESITE='Lax',MAX_CONTENT_LENGTH=16777216,"
+  "PREFERRED_URL_SCHEME='https'",
+ ])
+ out = capsys.readouterr().out
+ assert rc == 1
+ assert "[MEDIUM] SESSION_COOKIE_SECURE" in out
+ assert "[MEDIUM] SESSION_COOKIE_HTTPONLY" in out
+
+
 def test_bare_false_word_is_parsed_as_false(capsys):
     # Regression: `DEBUG=false` used to become the string "false" (truthy) and
     # report a HIGH finding for a config that disables debugging.

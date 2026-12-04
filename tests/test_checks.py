@@ -44,6 +44,23 @@ def test_insecure_cookies_flagged():
     assert "SESSION_COOKIE_HTTPONLY" in keys
 
 
+def test_explicit_falsy_cookie_flags_are_flagged():
+ for value in (None, 0, ""):
+  config = {
+   "SECRET_KEY": "x" * 40,
+   "DEBUG": False,
+   "TESTING": False,
+   "SESSION_COOKIE_SECURE": value,
+   "SESSION_COOKIE_HTTPONLY": value,
+   "SESSION_COOKIE_SAMESITE": "Lax",
+   "MAX_CONTENT_LENGTH": 16 * 1024 * 1024,
+   "PREFERRED_URL_SCHEME": "https",
+  }
+  keys = {f["key"] for f in check_config(config)}
+  assert "SESSION_COOKIE_SECURE" in keys
+  assert "SESSION_COOKIE_HTTPONLY" in keys
+
+
 def test_summarize_counts():
     config = {"DEBUG": True, "SECRET_KEY": "short"}
     counts = summarize(check_config(config))

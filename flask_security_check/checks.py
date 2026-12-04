@@ -36,11 +36,11 @@ def check_config(config: dict) -> list:
         add("medium", "TESTING", "TESTING=True disables error handling — disable in production.")
 
     secure = config.get("SESSION_COOKIE_SECURE", False)
-    if secure is not UNRESOLVED and secure is False:
+    if secure is not UNRESOLVED and not secure:
         add("medium", "SESSION_COOKIE_SECURE",
             "SESSION_COOKIE_SECURE is not enabled — session cookies can travel over plain HTTP.")
     httponly = config.get("SESSION_COOKIE_HTTPONLY", False)
-    if httponly is not UNRESOLVED and httponly is False:
+    if httponly is not UNRESOLVED and not httponly:
         add("medium", "SESSION_COOKIE_HTTPONLY",
             "SESSION_COOKIE_HTTPONLY is not enabled — JavaScript can read the session cookie.")
     samesite = config.get("SESSION_COOKIE_SAMESITE")
