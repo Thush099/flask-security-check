@@ -76,21 +76,18 @@ def check_config(config: dict) -> list:
 
     # PERMANENT_SESSION_LIFETIME — overly long sessions
     lifetime = config.get("PERMANENT_SESSION_LIFETIME")
-    if lifetime is not None:
-        try:
-            from datetime import timedelta
-            if isinstance(lifetime, timedelta):
-                days = lifetime.days
-            elif isinstance(lifetime, (int, float)):
-                days = lifetime / 86400  # seconds to days
-            else:
-                days = None
-            if days is not None and days > MAX_SAFE_SESSION_LIFETIME_DAYS:
-                add("medium", "PERMANENT_SESSION_LIFETIME",
-                    f"PERMANENT_SESSION_LIFETIME is {days:.0f} days — sessions live too long. "
-                    f"Use {MAX_SAFE_SESSION_LIFETIME_DAYS} days or less.")
-        except Exception:
-            pass
+    if lifetime is not None and lifetime is not UNRESOLVED:
+        from datetime import timedelta
+        if isinstance(lifetime, timedelta):
+            days = lifetime.total_seconds() / 86400
+        elif isinstance(lifetime, (int, float)):
+            days = lifetime / 86400  # seconds to days
+        else:
+            days = None
+        if days is not None and days > MAX_SAFE_SESSION_LIFETIME_DAYS:
+            add("medium", "PERMANENT_SESSION_LIFETIME",
+                f"PERMANENT_SESSION_LIFETIME exceeds {MAX_SAFE_SESSION_LIFETIME_DAYS} days — "
+                "sessions live too long. Use a shorter lifetime.")
 
     # PREFERRED_URL_SCHEME — HTTP in production
     scheme = config.get("PREFERRED_URL_SCHEME")

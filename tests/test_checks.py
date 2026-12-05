@@ -126,6 +126,25 @@ class TestNewChecks:
         findings = check_config(config)
         assert any(f["key"] == "PERMANENT_SESSION_LIFETIME" for f in findings)
 
+    def test_lifetime_just_over_30_days_warns(self):
+        from datetime import timedelta
+        config = {"SECRET_KEY": "x" * 40, "DEBUG": False, "TESTING": False,
+                  "SESSION_COOKIE_SECURE": True, "SESSION_COOKIE_HTTPONLY": True,
+                  "SESSION_COOKIE_SAMESITE": "Lax", "MAX_CONTENT_LENGTH": 1024,
+                  "PREFERRED_URL_SCHEME": "https",
+                  "PERMANENT_SESSION_LIFETIME": timedelta(days=30, seconds=1)}
+        findings = check_config(config)
+        assert any(f["key"] == "PERMANENT_SESSION_LIFETIME" for f in findings)
+
+    def test_exactly_30_day_lifetime_ok(self):
+        from datetime import timedelta
+        config = {"SECRET_KEY": "x" * 40, "DEBUG": False, "TESTING": False,
+                  "SESSION_COOKIE_SECURE": True, "SESSION_COOKIE_HTTPONLY": True,
+                  "SESSION_COOKIE_SAMESITE": "Lax", "MAX_CONTENT_LENGTH": 1024,
+                  "PREFERRED_URL_SCHEME": "https",
+                  "PERMANENT_SESSION_LIFETIME": timedelta(days=30)}
+        assert check_config(config) == []
+
     def test_short_session_lifetime_ok(self):
         from datetime import timedelta
         config = {"SECRET_KEY": "x" * 40, "DEBUG": False, "TESTING": False,

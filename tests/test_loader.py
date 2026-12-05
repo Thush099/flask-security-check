@@ -28,6 +28,22 @@ def test_class_config():
     assert cfg["SECRET_KEY"] == "abc"
 
 
+def test_function_and_method_locals_are_ignored():
+    src = (
+        "DEBUG = False\n"
+        "def configure():\n"
+        "    DEBUG = True\n"
+        "class Config:\n"
+        "    SECRET_KEY = 'safe-secret-key-1234567890'\n"
+        "    def load(self):\n"
+        "        SECRET_KEY = 'weak'\n"
+    )
+    assert extract_config(src) == {
+        "DEBUG": False,
+        "SECRET_KEY": "safe-secret-key-1234567890",
+    }
+
+
 def test_non_literal_recorded_as_unresolved():
     from flask_security_check.loader import UNRESOLVED
 

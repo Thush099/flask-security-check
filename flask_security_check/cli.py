@@ -39,7 +39,7 @@ def main(argv: list | None = None) -> int:
     findings: list = []
     if args.source:
         try:
-            with open(args.source, encoding="utf-8") as fh:
+            with open(args.source, encoding="utf-8-sig") as fh:
                 source = fh.read()
         except (OSError, UnicodeError) as e:
             print(f"Error reading {args.source}: {e}", file=sys.stderr)

@@ -51,22 +51,37 @@ def _fold(node: ast.AST):
     return UNRESOLVED
 
 
+class _ConfigCollector(ast.NodeVisitor):
+    """Collect module/class assignments without reading function locals."""
+
+    def __init__(self) -> None:
+        self.config: dict = {}
+
+    def take(self, name: str, value_node) -> None:
+        if name.isupper():
+            self.config[name] = _fold(value_node)
+
+    def visit_Assign(self, node: ast.Assign) -> None:
+        for target in node.targets:
+            if isinstance(target, ast.Name):
+                self.take(target.id, node.value)
+
+    def visit_AnnAssign(self, node: ast.AnnAssign) -> None:
+        if isinstance(node.target, ast.Name) and node.value is not None:
+            self.take(node.target.id, node.value)
+
+    def visit_FunctionDef(self, node: ast.FunctionDef) -> None:
+        return
+
+    def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> None:
+        return
+
+    def visit_Lambda(self, node: ast.Lambda) -> None:
+        return
+
+
 def extract_config(source: str) -> dict:
     """Collect UPPERCASE module/class assignments (the Flask config convention)."""
-    tree = ast.parse(source)
-    config: dict = {}
-
-    def take(name: str, value_node) -> None:
-        if not name.isupper():
-            return
-        config[name] = _fold(value_node)
-
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Assign):
-            for target in node.targets:
-                if isinstance(target, ast.Name):
-                    take(target.id, node.value)
-        elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
-            if node.value is not None:
-                take(node.target.id, node.value)
-    return config
+    collector = _ConfigCollector()
+    collector.visit(ast.parse(source))
+    return collector.config

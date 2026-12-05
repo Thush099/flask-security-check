@@ -34,6 +34,18 @@ def test_json_output_and_exit_code(tmp_path, capsys):
     assert {f["key"] for f in findings} >= {"SECRET_KEY", "DEBUG"}
 
 
+def test_utf8_bom_source_is_parsed(tmp_path, capsys):
+    cfg = tmp_path / "config.py"
+    cfg.write_bytes(
+        b"\xef\xbb\xbfDEBUG = True\nSECRET_KEY = 'password'\n"
+    )
+    assert main([str(cfg), "--json"]) == 1
+    captured = capsys.readouterr()
+    assert "Error parsing" not in captured.err
+    findings = json.loads(captured.out)
+    assert {f["key"] for f in findings} >= {"SECRET_KEY", "DEBUG"}
+
+
 def test_missing_file_exits_nonzero(tmp_path, capsys):
     assert main([str(tmp_path / "nope.py")]) == 1
     assert "Error reading" in capsys.readouterr().err
