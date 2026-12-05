@@ -10,6 +10,7 @@ def test_good_config_no_findings():
         "SESSION_COOKIE_SECURE": True,
         "SESSION_COOKIE_HTTPONLY": True,
         "SESSION_COOKIE_SAMESITE": "Lax", "MAX_CONTENT_LENGTH": 16 * 1024 * 1024,
+        "PREFERRED_URL_SCHEME": "https",
     }
     assert check_config(config) == []
 
@@ -154,6 +155,14 @@ class TestNewChecks:
         findings = check_config(config)
         assert not any(f["key"] == "PERMANENT_SESSION_LIFETIME" for f in findings)
 
+    def test_missing_preferred_scheme_warns(self):
+        config = {"SECRET_KEY": "x" * 40, "DEBUG": False, "TESTING": False,
+                  "SESSION_COOKIE_SECURE": True, "SESSION_COOKIE_HTTPONLY": True,
+                  "SESSION_COOKIE_SAMESITE": "Lax", "MAX_CONTENT_LENGTH": 1024}
+        findings = check_config(config)
+        assert any(f["key"] == "PREFERRED_URL_SCHEME" and f["severity"] == "medium"
+                   for f in findings)
+
     def test_http_preferred_scheme_warns(self):
         config = {"SECRET_KEY": "x" * 40, "DEBUG": False, "TESTING": False,
                   "SESSION_COOKIE_SECURE": True, "SESSION_COOKIE_HTTPONLY": True,
@@ -180,6 +189,7 @@ def test_env_secret_key_is_not_reported_missing():
         "SESSION_COOKIE_HTTPONLY": True,
         "SESSION_COOKIE_SAMESITE": "Lax",
         "MAX_CONTENT_LENGTH": UNRESOLVED,
+        "PREFERRED_URL_SCHEME": "https",
     }
     assert check_config(config) == []
 

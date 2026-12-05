@@ -18,7 +18,7 @@ Flask leaves security-critical settings (secret keys, cookie flags, debug mode) 
 | MEDIUM | `SESSION_COOKIE_DOMAIN` starts with `.` | Cookies leak to all subdomains |
 | MEDIUM | `MAX_CONTENT_LENGTH` not set | Large payloads can exhaust memory (DoS) |
 | MEDIUM | `PERMANENT_SESSION_LIFETIME` > 30 days | Sessions live too long |
-| MEDIUM | `PREFERRED_URL_SCHEME='http'` | Data sent over plain HTTP |
+| MEDIUM | `PREFERRED_URL_SCHEME` not set or `'http'` | Flask defaults to generating plain-HTTP URLs |
 | LOW | `SESSION_COOKIE_SAMESITE` not set | No explicit SameSite policy |
 
 ## Install
@@ -66,13 +66,14 @@ Example output:
 
 ```
 $ flask-security-check --config 'DEBUG=True,SECRET_KEY="dev"'
-Security findings [2 high, 2 medium, 1 low]
+Security findings [2 high, 3 medium, 1 low]
 -------------------------------------------
 [HIGH] SECRET_KEY: SECRET_KEY is a weak/default value — use a long random string.
 [HIGH] DEBUG: DEBUG=True exposes the interactive debugger — disable in production.
 [MEDIUM] SESSION_COOKIE_SECURE: SESSION_COOKIE_SECURE is not enabled — session cookies can travel over plain HTTP.
 [LOW] SESSION_COOKIE_SAMESITE: SESSION_COOKIE_SAMESITE is not set — use 'Lax' or 'Strict' to reduce CSRF risk.
 [MEDIUM] MAX_CONTENT_LENGTH: MAX_CONTENT_LENGTH is not set — large payloads can exhaust memory (DoS risk). Set a byte limit.
+[MEDIUM] PREFERRED_URL_SCHEME: PREFERRED_URL_SCHEME is not set — Flask defaults to 'http'; set 'https' in production.
 $ echo $?
 1
 ```

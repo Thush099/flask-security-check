@@ -91,9 +91,15 @@ def check_config(config: dict) -> list:
                 f"PERMANENT_SESSION_LIFETIME exceeds {MAX_SAFE_SESSION_LIFETIME_DAYS} days — "
                 "sessions live too long. Use a shorter lifetime.")
 
-    # PREFERRED_URL_SCHEME — HTTP in production
+    # PREFERRED_URL_SCHEME — HTTP in production. Flask defaults it to "http",
+    # so an omitted setting is just as unsafe as an explicit one.
     scheme = config.get("PREFERRED_URL_SCHEME")
-    if isinstance(scheme, str) and scheme.strip().lower() == "http":
+    if scheme is UNRESOLVED:
+        pass
+    elif "PREFERRED_URL_SCHEME" not in config:
+        add("medium", "PREFERRED_URL_SCHEME",
+            "PREFERRED_URL_SCHEME is not set — Flask defaults to 'http'; set 'https' in production.")
+    elif isinstance(scheme, str) and scheme.strip().lower() == "http":
         add("medium", "PREFERRED_URL_SCHEME",
             "PREFERRED_URL_SCHEME='http' — use 'https' in production to protect data in transit.")
 
