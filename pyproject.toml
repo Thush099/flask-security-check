@@ -1,6 +1,6 @@
 [project]
 name = "flask-security-check"
-version = "0.1.1"
+version = "0.1.2"
 description = "Check Flask app config for common security misconfigurations (Django's check --deploy, but for Flask)."
 readme = "README.md"
 requires-python = ">=3.10"

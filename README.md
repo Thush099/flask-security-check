@@ -13,7 +13,7 @@ Flask leaves security-critical settings (secret keys, cookie flags, debug mode) 
 | HIGH | `DEBUG=True` | Exposes the interactive debugger in production |
 | MEDIUM | `TESTING=True` | Disables error handling behavior |
 | MEDIUM | `SESSION_COOKIE_SECURE` not enabled | Cookies can travel over plain HTTP |
-| MEDIUM | `SESSION_COOKIE_HTTPONLY` not enabled | JavaScript can read session cookies |
+| MEDIUM | `SESSION_COOKIE_HTTPONLY` explicitly disabled | JavaScript can read session cookies |
 | MEDIUM | `SESSION_COOKIE_SAMESITE='None'` | Cross-site cookies increase CSRF risk |
 | MEDIUM | `SESSION_COOKIE_DOMAIN` starts with `.` | Cookies leak to all subdomains |
 | MEDIUM | `MAX_CONTENT_LENGTH` not set | Large payloads can exhaust memory (DoS) |
@@ -66,12 +66,11 @@ Example output:
 
 ```
 $ flask-security-check --config 'DEBUG=True,SECRET_KEY="dev"'
-Security findings [2 high, 3 medium, 1 low]
+Security findings [2 high, 2 medium, 1 low]
 -------------------------------------------
 [HIGH] SECRET_KEY: SECRET_KEY is a weak/default value — use a long random string.
 [HIGH] DEBUG: DEBUG=True exposes the interactive debugger — disable in production.
 [MEDIUM] SESSION_COOKIE_SECURE: SESSION_COOKIE_SECURE is not enabled — session cookies can travel over plain HTTP.
-[MEDIUM] SESSION_COOKIE_HTTPONLY: SESSION_COOKIE_HTTPONLY is not enabled — JavaScript can read the session cookie.
 [LOW] SESSION_COOKIE_SAMESITE: SESSION_COOKIE_SAMESITE is not set — use 'Lax' or 'Strict' to reduce CSRF risk.
 [MEDIUM] MAX_CONTENT_LENGTH: MAX_CONTENT_LENGTH is not set — large payloads can exhaust memory (DoS risk). Set a byte limit.
 $ echo $?
@@ -91,6 +90,8 @@ $ echo $?
 
 - **Static, safe**: parses your config with Python's `ast` module. It does not import or execute your application code.
 - **Config convention**: collects UPPERCASE literal assignments (module-level or inside a `Config` class), matching Flask's config style.
+- **Secure HTTPOnly default**: omitting `SESSION_COOKIE_HTTPONLY` is not a finding
+  because Flask enables it by default; explicitly disabling it still is.
 - **Non-literal values** are recorded as *present but unknown*, not as missing: a config
   with `SECRET_KEY = os.environ["SECRET_KEY"]` or `PERMANENT_SESSION_LIFETIME =
   timedelta(days=7)` passes instead of being reported as unset. Simple arithmetic such as

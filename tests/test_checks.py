@@ -36,16 +36,16 @@ def test_missing_secret_key_high():
     assert any(f["key"] == "SECRET_KEY" and f["severity"] == "high" for f in findings)
 
 
-def test_insecure_cookies_flagged():
+def test_missing_secure_cookie_flagged_but_httponly_default_is_safe():
     config = {"SECRET_KEY": "x" * 40, "DEBUG": False, "TESTING": False}
     findings = check_config(config)
     keys = {f["key"] for f in findings}
     assert "SESSION_COOKIE_SECURE" in keys
-    assert "SESSION_COOKIE_HTTPONLY" in keys
+    assert "SESSION_COOKIE_HTTPONLY" not in keys
 
 
 def test_explicit_falsy_cookie_flags_are_flagged():
- for value in (None, 0, ""):
+ for value in (False, None, 0, ""):
   config = {
    "SECRET_KEY": "x" * 40,
    "DEBUG": False,

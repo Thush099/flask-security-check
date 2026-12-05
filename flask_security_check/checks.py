@@ -48,7 +48,9 @@ def check_config(config: dict) -> list:
     if secure is not UNRESOLVED and not secure:
         add("medium", "SESSION_COOKIE_SECURE",
             "SESSION_COOKIE_SECURE is not enabled — session cookies can travel over plain HTTP.")
-    httponly = config.get("SESSION_COOKIE_HTTPONLY", False)
+    # Flask enables SESSION_COOKIE_HTTPONLY by default; only an explicit
+    # disabling value is a finding.
+    httponly = config.get("SESSION_COOKIE_HTTPONLY", True)
     if httponly is not UNRESOLVED and not httponly:
         add("medium", "SESSION_COOKIE_HTTPONLY",
             "SESSION_COOKIE_HTTPONLY is not enabled — JavaScript can read the session cookie.")
