@@ -9,6 +9,9 @@ WEAK_SECRET_KEYS = {
 }
 
 MAX_SAFE_SESSION_LIFETIME_DAYS = 30
+# Flask's default PERMANENT_SESSION_LIFETIME is timedelta(days=31), so an
+# omitted setting is already above the safe threshold.
+FLASK_DEFAULT_SESSION_LIFETIME_DAYS = 31
 
 
 def check_config(config: dict) -> list:
@@ -76,9 +79,17 @@ def check_config(config: dict) -> list:
         add("medium", "MAX_CONTENT_LENGTH",
             "MAX_CONTENT_LENGTH is not set — large payloads can exhaust memory (DoS risk). Set a byte limit.")
 
-    # PERMANENT_SESSION_LIFETIME — overly long sessions
+    # PERMANENT_SESSION_LIFETIME — overly long sessions. Flask defaults this
+    # to 31 days, so omitting it is already above the safe threshold.
     lifetime = config.get("PERMANENT_SESSION_LIFETIME")
-    if lifetime is not None and lifetime is not UNRESOLVED:
+    if lifetime is UNRESOLVED:
+        pass
+    elif "PERMANENT_SESSION_LIFETIME" not in config:
+        add("medium", "PERMANENT_SESSION_LIFETIME",
+            f"PERMANENT_SESSION_LIFETIME is not set — Flask defaults to "
+            f"{FLASK_DEFAULT_SESSION_LIFETIME_DAYS} days, above the "
+            f"{MAX_SAFE_SESSION_LIFETIME_DAYS}-day limit. Use a shorter lifetime.")
+    elif lifetime is not None:
         from datetime import timedelta
         if isinstance(lifetime, timedelta):
             days = lifetime.total_seconds() / 86400

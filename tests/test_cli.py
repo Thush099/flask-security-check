@@ -20,7 +20,7 @@ def test_clean_config_exits_zero(capsys):
         'DEBUG=False,TESTING=False,SECRET_KEY="a-long-random-secret-key-value-8f3a",'
         "SESSION_COOKIE_SECURE=True,SESSION_COOKIE_HTTPONLY=True,"
         "SESSION_COOKIE_SAMESITE='Lax',MAX_CONTENT_LENGTH=16777216,"
-        "PREFERRED_URL_SCHEME='https'",
+        "PERMANENT_SESSION_LIFETIME=604800,PREFERRED_URL_SCHEME='https'",
     ])
     assert rc == 0
     assert "No security issues" in capsys.readouterr().out
@@ -87,7 +87,8 @@ def test_omitted_httponly_uses_flasks_secure_default(capsys):
         "--config",
         'DEBUG=False,TESTING=False,SECRET_KEY="a-long-random-secret-key-value-8f3a",'
         "SESSION_COOKIE_SECURE=True,SESSION_COOKIE_SAMESITE='Lax',"
-        "MAX_CONTENT_LENGTH=16777216,PREFERRED_URL_SCHEME='https'",
+        "MAX_CONTENT_LENGTH=16777216,PERMANENT_SESSION_LIFETIME=604800,"
+        "PREFERRED_URL_SCHEME='https'",
     ])
     out = capsys.readouterr().out
     assert rc == 0
@@ -102,7 +103,7 @@ def test_bare_false_word_is_parsed_as_false(capsys):
         'DEBUG=false,TESTING=false,SECRET_KEY="a-long-random-secret-key-value-8f3a",'
         "SESSION_COOKIE_SECURE=true,SESSION_COOKIE_HTTPONLY=true,"
         "SESSION_COOKIE_SAMESITE='Lax',MAX_CONTENT_LENGTH=16777216,"
-        "PREFERRED_URL_SCHEME='https'",
+        "PERMANENT_SESSION_LIFETIME=604800,PREFERRED_URL_SCHEME='https'",
     ])
     assert rc == 0
     assert "No security issues" in capsys.readouterr().out
@@ -113,13 +114,27 @@ def test_bare_true_word_is_parsed_as_true(capsys):
     assert "[HIGH] DEBUG" in capsys.readouterr().out
 
 
-def test_json_output_is_valid_for_a_clean_config(capsys):
+def test_missing_permanent_lifetime_fails(capsys):
     rc = main([
         "--config",
         'DEBUG=False,TESTING=False,SECRET_KEY="a-long-random-secret-key-value-8f3a",'
         "SESSION_COOKIE_SECURE=True,SESSION_COOKIE_HTTPONLY=True,"
         "SESSION_COOKIE_SAMESITE='Lax',MAX_CONTENT_LENGTH=16777216,"
         "PREFERRED_URL_SCHEME='https'",
+    ])
+    out = capsys.readouterr().out
+    assert rc == 1
+    assert "[MEDIUM] PERMANENT_SESSION_LIFETIME" in out
+    assert "defaults to 31 days" in out
+
+
+def test_json_output_is_valid_for_a_clean_config(capsys):
+    rc = main([
+        "--config",
+        'DEBUG=False,TESTING=False,SECRET_KEY="a-long-random-secret-key-value-8f3a",'
+        "SESSION_COOKIE_SECURE=True,SESSION_COOKIE_HTTPONLY=True,"
+        "SESSION_COOKIE_SAMESITE='Lax',MAX_CONTENT_LENGTH=16777216,"
+        "PERMANENT_SESSION_LIFETIME=604800,PREFERRED_URL_SCHEME='https'",
         "--json",
     ])
     out = capsys.readouterr().out

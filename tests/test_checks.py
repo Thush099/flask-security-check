@@ -1,4 +1,6 @@
 """Tests for pure security checks."""
+from datetime import timedelta
+
 from flask_security_check.checks import check_config, summarize
 
 
@@ -10,6 +12,7 @@ def test_good_config_no_findings():
         "SESSION_COOKIE_SECURE": True,
         "SESSION_COOKIE_HTTPONLY": True,
         "SESSION_COOKIE_SAMESITE": "Lax", "MAX_CONTENT_LENGTH": 16 * 1024 * 1024,
+        "PERMANENT_SESSION_LIFETIME": timedelta(days=7),
         "PREFERRED_URL_SCHEME": "https",
     }
     assert check_config(config) == []
@@ -118,8 +121,18 @@ class TestNewChecks:
         findings = check_config(config)
         assert not any(f["key"] == "MAX_CONTENT_LENGTH" for f in findings)
 
+    def test_missing_permanent_lifetime_uses_flask_default(self):
+        config = {"SECRET_KEY": "x" * 40, "DEBUG": False, "TESTING": False,
+                  "SESSION_COOKIE_SECURE": True, "SESSION_COOKIE_HTTPONLY": True,
+                  "SESSION_COOKIE_SAMESITE": "Lax", "MAX_CONTENT_LENGTH": 1024,
+                  "PREFERRED_URL_SCHEME": "https"}
+        findings = [f for f in check_config(config)
+                    if f["key"] == "PERMANENT_SESSION_LIFETIME"]
+        assert len(findings) == 1
+        assert findings[0]["severity"] == "medium"
+        assert "defaults to 31 days" in findings[0]["message"]
+
     def test_long_session_lifetime_warns(self):
-        from datetime import timedelta
         config = {"SECRET_KEY": "x" * 40, "DEBUG": False, "TESTING": False,
                   "SESSION_COOKIE_SECURE": True, "SESSION_COOKIE_HTTPONLY": True,
                   "SESSION_COOKIE_SAMESITE": "Lax", "MAX_CONTENT_LENGTH": 1024,
@@ -128,7 +141,6 @@ class TestNewChecks:
         assert any(f["key"] == "PERMANENT_SESSION_LIFETIME" for f in findings)
 
     def test_lifetime_just_over_30_days_warns(self):
-        from datetime import timedelta
         config = {"SECRET_KEY": "x" * 40, "DEBUG": False, "TESTING": False,
                   "SESSION_COOKIE_SECURE": True, "SESSION_COOKIE_HTTPONLY": True,
                   "SESSION_COOKIE_SAMESITE": "Lax", "MAX_CONTENT_LENGTH": 1024,
@@ -138,7 +150,6 @@ class TestNewChecks:
         assert any(f["key"] == "PERMANENT_SESSION_LIFETIME" for f in findings)
 
     def test_exactly_30_day_lifetime_ok(self):
-        from datetime import timedelta
         config = {"SECRET_KEY": "x" * 40, "DEBUG": False, "TESTING": False,
                   "SESSION_COOKIE_SECURE": True, "SESSION_COOKIE_HTTPONLY": True,
                   "SESSION_COOKIE_SAMESITE": "Lax", "MAX_CONTENT_LENGTH": 1024,
@@ -147,7 +158,6 @@ class TestNewChecks:
         assert check_config(config) == []
 
     def test_short_session_lifetime_ok(self):
-        from datetime import timedelta
         config = {"SECRET_KEY": "x" * 40, "DEBUG": False, "TESTING": False,
                   "SESSION_COOKIE_SECURE": True, "SESSION_COOKIE_HTTPONLY": True,
                   "SESSION_COOKIE_SAMESITE": "Lax", "MAX_CONTENT_LENGTH": 1024,
@@ -189,6 +199,7 @@ def test_env_secret_key_is_not_reported_missing():
         "SESSION_COOKIE_HTTPONLY": True,
         "SESSION_COOKIE_SAMESITE": "Lax",
         "MAX_CONTENT_LENGTH": UNRESOLVED,
+        "PERMANENT_SESSION_LIFETIME": UNRESOLVED,
         "PREFERRED_URL_SCHEME": "https",
     }
     assert check_config(config) == []
