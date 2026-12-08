@@ -67,11 +67,11 @@ def check_config(config: dict) -> list:
         add("medium", "SESSION_COOKIE_SAMESITE",
             "SESSION_COOKIE_SAMESITE='None' allows cross-site cookies — use 'Lax'/'Strict' unless required.")
 
-    # SESSION_COOKIE_DOMAIN — overly broad scope
+    # SESSION_COOKIE_DOMAIN — browsers send these cookies to subdomains too.
     cookie_domain = config.get("SESSION_COOKIE_DOMAIN")
-    if isinstance(cookie_domain, str) and cookie_domain.startswith("."):
+    if isinstance(cookie_domain, str) and cookie_domain:
         add("medium", "SESSION_COOKIE_DOMAIN",
-            f"SESSION_COOKIE_DOMAIN='{cookie_domain}' is overly broad — it sends cookies to all subdomains. Use an exact domain.")
+            f"SESSION_COOKIE_DOMAIN='{cookie_domain}' sends cookies to subdomains too. Leave it unset for host-only cookies.")
 
     # MAX_CONTENT_LENGTH — DoS protection
     max_length = config.get("MAX_CONTENT_LENGTH")

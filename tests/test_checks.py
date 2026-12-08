@@ -100,12 +100,13 @@ class TestNewChecks:
         findings = check_config(config)
         assert any(f["key"] == "SESSION_COOKIE_DOMAIN" and f["severity"] == "medium" for f in findings)
 
-    def test_exact_cookie_domain_ok(self):
+    def test_cookie_domain_without_leading_dot_still_covers_subdomains(self):
         config = {"SECRET_KEY": "x" * 40, "DEBUG": False, "TESTING": False,
                   "SESSION_COOKIE_SECURE": True, "SESSION_COOKIE_HTTPONLY": True,
                   "SESSION_COOKIE_SAMESITE": "Lax", "SESSION_COOKIE_DOMAIN": "example.com"}
         findings = check_config(config)
-        assert not any(f["key"] == "SESSION_COOKIE_DOMAIN" for f in findings)
+        assert any(f["key"] == "SESSION_COOKIE_DOMAIN" and f["severity"] == "medium"
+                   for f in findings)
 
     def test_missing_max_content_length(self):
         config = {"SECRET_KEY": "x" * 40, "DEBUG": False, "TESTING": False,
