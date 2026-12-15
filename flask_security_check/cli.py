@@ -13,6 +13,33 @@ _FALSE_WORDS = {"false", "no", "off"}
 _NULL_WORDS = {"none", "null"}
 
 
+def _split_config_pairs(config_str: str) -> list[str]:
+    pairs = []
+    start = 0
+    quote = None
+    escaped = False
+    depth = 0
+    for index, char in enumerate(config_str):
+        if quote is not None:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == quote:
+                quote = None
+        elif char in {"'", '"'}:
+            quote = char
+        elif char in "([{":
+            depth += 1
+        elif char in ")]}":
+            depth = max(0, depth - 1)
+        elif char == "," and depth == 0:
+            pairs.append(config_str[start:index])
+            start = index + 1
+    pairs.append(config_str[start:])
+    return pairs
+
+
 def main(argv: list | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="flask-security-check",
@@ -55,7 +82,7 @@ def main(argv: list | None = None) -> int:
     elif args.config_str is not None:
         # Parse KEY=value,KEY=value pairs
         config = {}
-        for pair in args.config_str.split(","):
+        for pair in _split_config_pairs(args.config_str):
             pair = pair.strip()
             if not pair:
                 continue

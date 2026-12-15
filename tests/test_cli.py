@@ -10,6 +10,20 @@ def test_findings_exit_nonzero_for_ci(capsys):
     assert "HIGH" in out
 
 
+def test_quoted_comma_in_config_value_is_preserved(capsys):
+    rc = main([
+        "--config",
+        'DEBUG=False,TESTING=False,SECRET_KEY="abc,defghijklmnop",'
+        "SESSION_COOKIE_SECURE=True,SESSION_COOKIE_HTTPONLY=True,"
+        'SESSION_COOKIE_SAMESITE="Lax",MAX_CONTENT_LENGTH=16777216,'
+        "PERMANENT_SESSION_LIFETIME=604800,PREFERRED_URL_SCHEME='https'",
+    ])
+    captured = capsys.readouterr()
+    assert rc == 0
+    assert "No security issues" in captured.out
+    assert not captured.err
+
+
 def test_warn_only_always_exits_zero(capsys):
     assert main(["--config", 'DEBUG=True,SECRET_KEY="password"', "--warn-only"]) == 0
 
