@@ -13,14 +13,23 @@ _FALSE_WORDS = {"false", "no", "off"}
 _NULL_WORDS = {"none", "null"}
 
 
-def _starts_value_literal(pair: str) -> bool:
+_STRING_PREFIXES = {
+    "r", "R", "b", "B", "u", "U", "f", "F", "fr", "fR", "Fr", "FR",
+    "rf", "rF", "Rf", "RF", "br", "bR", "Br", "BR", "rb", "rB", "Rb", "RB",
+}
+
+
+def _starts_value_quote(pair: str) -> bool:
     if "=" not in pair:
         return False
     value_prefix = pair.split("=", 1)[1].strip()
-    return value_prefix in {
-        "", "r", "R", "b", "B", "u", "U", "f", "F", "fr", "fR", "Fr", "FR",
-        "rf", "rF", "Rf", "RF", "br", "bR", "Br", "BR", "rb", "rB", "Rb", "RB",
-    }
+    return not value_prefix or value_prefix in _STRING_PREFIXES
+
+
+def _starts_value_container(pair: str) -> bool:
+    if "=" not in pair:
+        return False
+    return not pair.split("=", 1)[1].strip()
 
 
 def _looks_like_literal(value: str) -> bool:
@@ -28,11 +37,9 @@ def _looks_like_literal(value: str) -> bool:
     if value.startswith(("'", '"', "[", "(", "{")):
         return True
     return any(
-        value.startswith(prefix) and value[len(prefix):].startswith(("'", '"'))
-        for prefix in (
-            "r", "R", "b", "B", "u", "U", "f", "F", "fr", "fR", "Fr", "FR",
-            "rf", "rF", "Rf", "RF", "br", "bR", "Br", "BR", "rb", "rB", "Rb", "RB",
-        )
+        value.startswith(prefix)
+        and value[len(prefix):].lstrip().startswith(("'", '"', "[", "(", "{"))
+        for prefix in _STRING_PREFIXES
     )
 
 
@@ -57,13 +64,13 @@ def _split_config_pairs(config_str: str) -> list[str]:
                 index += len(quote) - 1
                 quote = None
         elif char in {"'", '"'} and (
-            containers or value_started_literal or _starts_value_literal(config_str[start:index])
+            containers or value_started_literal or _starts_value_quote(config_str[start:index])
         ):
             quote = char * 3 if config_str.startswith(char * 3, index) else char
             value_started_literal = True
             index += len(quote) - 1
         elif char in closing_for and (
-            containers or _starts_value_literal(config_str[start:index])
+            containers or _starts_value_container(config_str[start:index])
         ):
             containers.append(closing_for[char])
             value_started_literal = True

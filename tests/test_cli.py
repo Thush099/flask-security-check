@@ -63,6 +63,28 @@ def test_invalid_container_value_is_rejected_instead_of_hiding_later_keys(capsys
     assert "Error parsing --config" in captured.err
 
 
+def _safe_config_with(value):
+    return (
+        'DEBUG=False,TESTING=False,SECRET_KEY="a-long-random-secret-key-value-8f3a",'
+        "SESSION_COOKIE_SECURE=True,SESSION_COOKIE_HTTPONLY=True,"
+        'SESSION_COOKIE_SAMESITE="Lax",MAX_CONTENT_LENGTH=16777216,'
+        'PERMANENT_SESSION_LIFETIME=604800,PREFERRED_URL_SCHEME="https",'
+        f"{value}"
+    )
+
+
+def test_whitespace_after_string_prefix_is_rejected(capsys):
+    assert main(["--config", _safe_config_with('NOTE=r "x,DEBUG=True"')]) == 1
+    captured = capsys.readouterr()
+    assert "Error parsing --config" in captured.err
+
+
+def test_bare_string_prefix_does_not_open_container(capsys):
+    for value in ("r[1,DEBUG=True]", "b[item,DEBUG=True]", "u{x,DEBUG=True}"):
+        assert main(["--config", _safe_config_with(f"NOTE={value}")]) == 1
+        assert "Error parsing --config" in capsys.readouterr().err
+
+
 def test_adjacent_string_literals_do_not_create_spurious_config_keys(capsys):
     config = (
         'DEBUG=False,TESTING=False,SECRET_KEY="a-long-random-secret-key-value-8f3a",'
