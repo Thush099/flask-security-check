@@ -13,29 +13,63 @@ _FALSE_WORDS = {"false", "no", "off"}
 _NULL_WORDS = {"none", "null"}
 
 
+def _starts_value_literal(pair: str) -> bool:
+    if "=" not in pair:
+        return False
+    value_prefix = pair.split("=", 1)[1].strip()
+    return value_prefix in {
+        "", "r", "R", "b", "B", "u", "U", "br", "bR", "Br", "BR",
+        "rb", "rB", "Rb", "RB",
+    }
+
+
 def _split_config_pairs(config_str: str) -> list[str]:
     pairs = []
     start = 0
     quote = None
     escaped = False
-    depth = 0
-    for index, char in enumerate(config_str):
+    containers = []
+    value_started_literal = False
+    closing_for = {"[": "]", "(": ")", "{": "}"}
+
+    index = 0
+    while index < len(config_str):
+        char = config_str[index]
         if quote is not None:
             if escaped:
                 escaped = False
             elif char == "\\":
                 escaped = True
-            elif char == quote:
+            elif config_str.startswith(quote, index):
+                index += len(quote) - 1
                 quote = None
-        elif char in {"'", '"'}:
-            quote = char
-        elif char in "([{":
-            depth += 1
+        elif char in {"'", '"'} and (
+            containers or _starts_value_literal(config_str[start:index])
+        ):
+            quote = char * 3 if config_str.startswith(char * 3, index) else char
+            value_started_literal = True
+            index += len(quote) - 1
+        elif char in closing_for and (
+            containers or _starts_value_literal(config_str[start:index])
+        ):
+            containers.append(closing_for[char])
+            value_started_literal = True
         elif char in ")]}":
-            depth = max(0, depth - 1)
-        elif char == "," and depth == 0:
+            if containers:
+                if containers.pop() != char:
+                    raise ValueError("unbalanced container delimiters")
+            elif value_started_literal:
+                raise ValueError("unbalanced container delimiters")
+        elif char == "," and not containers:
             pairs.append(config_str[start:index])
             start = index + 1
+            value_started_literal = False
+        index += 1
+
+    if quote is not None:
+        raise ValueError("unterminated string literal")
+    if containers:
+        raise ValueError("unclosed container delimiter")
     pairs.append(config_str[start:])
     return pairs
 
@@ -81,8 +115,13 @@ def main(argv: list | None = None) -> int:
         findings = check_config(config)
     elif args.config_str is not None:
         # Parse KEY=value,KEY=value pairs
+        try:
+            pairs = _split_config_pairs(args.config_str)
+        except ValueError as e:
+            print(f"Error parsing --config: {e}", file=sys.stderr)
+            return 1
         config = {}
-        for pair in _split_config_pairs(args.config_str):
+        for pair in pairs:
             pair = pair.strip()
             if not pair:
                 continue

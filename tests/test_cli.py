@@ -24,6 +24,65 @@ def test_quoted_comma_in_config_value_is_preserved(capsys):
     assert not captured.err
 
 
+def test_apostrophe_in_bare_value_does_not_hide_later_config(capsys):
+    rc = main(["--config", "NOTE=it's-fine,DEBUG=True"])
+    captured = capsys.readouterr()
+    assert rc == 1
+    assert "[HIGH] DEBUG" in captured.out
+
+
+def test_unterminated_inline_config_is_rejected(capsys):
+    assert main(["--config", 'NOTE="unfinished,DEBUG=True']) == 1
+    captured = capsys.readouterr()
+    assert "Error parsing --config" in captured.err
+    assert "No security issues" not in captured.out
+
+
+def test_unclosed_inline_container_is_rejected(capsys):
+    assert main(["--config", "NOTE=[1,2,DEBUG=True"]) == 1
+    captured = capsys.readouterr()
+    assert "Error parsing --config" in captured.err
+    assert "No security issues" not in captured.out
+
+
+def test_triple_quoted_inline_value_preserves_embedded_commas(capsys):
+    rc = main([
+        "--config",
+        'DEBUG=False,TESTING=False,SECRET_KEY="""he said "hi, there" ok""",'
+        "SESSION_COOKIE_SECURE=True,SESSION_COOKIE_HTTPONLY=True,"
+        'SESSION_COOKIE_SAMESITE="Lax",MAX_CONTENT_LENGTH=16777216,'
+        "PERMANENT_SESSION_LIFETIME=604800,PREFERRED_URL_SCHEME='https'",
+    ])
+    captured = capsys.readouterr()
+    assert rc == 0
+    assert "No security issues" in captured.out
+    assert not captured.err
+
+
+def test_split_inline_config_respects_escaped_quotes_and_nested_literals():
+    from flask_security_check.cli import _split_config_pairs
+
+    assert _split_config_pairs(r'A="say \"hi, there\"",B=2') == [
+        r'A="say \"hi, there\""',
+        "B=2",
+    ]
+    assert _split_config_pairs("A=[1, [2, 3], {'x': 'a,b'}],B=2") == [
+        "A=[1, [2, 3], {'x': 'a,b'}]",
+        "B=2",
+    ]
+
+
+def test_split_inline_config_rejects_unbalanced_container_delimiters():
+    import pytest
+
+    from flask_security_check.cli import _split_config_pairs
+
+    with pytest.raises(ValueError, match="unbalanced"):
+        _split_config_pairs("A=[1, 2),B=3")
+    with pytest.raises(ValueError, match="unbalanced"):
+        _split_config_pairs("A=[1, 2]])")
+
+
 def test_warn_only_always_exits_zero(capsys):
     assert main(["--config", 'DEBUG=True,SECRET_KEY="password"', "--warn-only"]) == 0
 
