@@ -45,6 +45,39 @@ def test_unclosed_inline_container_is_rejected(capsys):
     assert "No security issues" not in captured.out
 
 
+def test_invalid_quoted_value_is_rejected_instead_of_hiding_later_keys(capsys):
+    assert main(["--config", 'DEBUG=False,SESSION_COOKIE_SAMESITE="Lax" DEBUG=True']) == 1
+    captured = capsys.readouterr()
+    assert "Error parsing --config" in captured.err
+
+
+def test_invalid_quoted_value_with_cross_pair_quotes_is_rejected(capsys):
+    assert main(["--config", 'NOTE="abc,DEBUG=True,OTHER="x"']) == 1
+    captured = capsys.readouterr()
+    assert "Error parsing --config" in captured.err
+
+
+def test_invalid_container_value_is_rejected_instead_of_hiding_later_keys(capsys):
+    assert main(["--config", "A=[it's,DEBUG=True,don't]"]) == 1
+    captured = capsys.readouterr()
+    assert "Error parsing --config" in captured.err
+
+
+def test_adjacent_string_literals_do_not_create_spurious_config_keys(capsys):
+    config = (
+        'DEBUG=False,TESTING=False,SECRET_KEY="a-long-random-secret-key-value-8f3a",'
+        "SESSION_COOKIE_SECURE=True,SESSION_COOKIE_HTTPONLY=True,"
+        'SESSION_COOKIE_SAMESITE="Lax",MAX_CONTENT_LENGTH=16777216,'
+        'PERMANENT_SESSION_LIFETIME=604800,PREFERRED_URL_SCHEME="https",'
+        'NOTE="x" "y,DEBUG=False"'
+    )
+    assert main(["--config", config]) == 0
+    captured = capsys.readouterr()
+    assert "No security issues" in captured.out
+    assert "DEBUG" not in captured.out
+    assert not captured.err
+
+
 def test_triple_quoted_inline_value_preserves_embedded_commas(capsys):
     rc = main([
         "--config",

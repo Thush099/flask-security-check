@@ -18,9 +18,22 @@ def _starts_value_literal(pair: str) -> bool:
         return False
     value_prefix = pair.split("=", 1)[1].strip()
     return value_prefix in {
-        "", "r", "R", "b", "B", "u", "U", "br", "bR", "Br", "BR",
-        "rb", "rB", "Rb", "RB",
+        "", "r", "R", "b", "B", "u", "U", "f", "F", "fr", "fR", "Fr", "FR",
+        "rf", "rF", "Rf", "RF", "br", "bR", "Br", "BR", "rb", "rB", "Rb", "RB",
     }
+
+
+def _looks_like_literal(value: str) -> bool:
+    value = value.lstrip()
+    if value.startswith(("'", '"', "[", "(", "{")):
+        return True
+    return any(
+        value.startswith(prefix) and value[len(prefix):].startswith(("'", '"'))
+        for prefix in (
+            "r", "R", "b", "B", "u", "U", "f", "F", "fr", "fR", "Fr", "FR",
+            "rf", "rF", "Rf", "RF", "br", "bR", "Br", "BR", "rb", "rB", "Rb", "RB",
+        )
+    )
 
 
 def _split_config_pairs(config_str: str) -> list[str]:
@@ -44,7 +57,7 @@ def _split_config_pairs(config_str: str) -> list[str]:
                 index += len(quote) - 1
                 quote = None
         elif char in {"'", '"'} and (
-            containers or _starts_value_literal(config_str[start:index])
+            containers or value_started_literal or _starts_value_literal(config_str[start:index])
         ):
             quote = char * 3 if config_str.startswith(char * 3, index) else char
             value_started_literal = True
@@ -135,6 +148,9 @@ def main(argv: list | None = None) -> int:
             try:
                 config[key] = ast.literal_eval(val)
             except Exception:
+                if _looks_like_literal(val):
+                    print(f"Error parsing --config: invalid literal for {key}", file=sys.stderr)
+                    return 1
                 # `DEBUG=false` in a shell must not become the truthy string
                 # "false"; accept bare words like a shell/CI config would.
                 word = val.strip().lower()
