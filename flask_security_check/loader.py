@@ -1,4 +1,5 @@
 """Extract Flask config key/values from Python source (pure AST, never imports the app)."""
+
 from __future__ import annotations
 
 import ast

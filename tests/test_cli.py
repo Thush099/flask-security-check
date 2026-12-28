@@ -15,13 +15,15 @@ def test_warn_only_always_exits_zero(capsys):
 
 
 def test_clean_config_exits_zero(capsys):
-    rc = main([
-        "--config",
-        'DEBUG=False,TESTING=False,SECRET_KEY="a-long-random-secret-key-value-8f3a",'
-        "SESSION_COOKIE_SECURE=True,SESSION_COOKIE_HTTPONLY=True,"
-        "SESSION_COOKIE_SAMESITE='Lax',MAX_CONTENT_LENGTH=16777216,"
-        "PERMANENT_SESSION_LIFETIME=604800,PREFERRED_URL_SCHEME='https'",
-    ])
+    rc = main(
+        [
+            "--config",
+            'DEBUG=False,TESTING=False,SECRET_KEY="a-long-random-secret-key-value-8f3a",'
+            "SESSION_COOKIE_SECURE=True,SESSION_COOKIE_HTTPONLY=True,"
+            "SESSION_COOKIE_SAMESITE='Lax',MAX_CONTENT_LENGTH=16777216,"
+            "PERMANENT_SESSION_LIFETIME=604800,PREFERRED_URL_SCHEME='https'",
+        ]
+    )
     assert rc == 0
     assert "No security issues" in capsys.readouterr().out
 
@@ -36,9 +38,7 @@ def test_json_output_and_exit_code(tmp_path, capsys):
 
 def test_utf8_bom_source_is_parsed(tmp_path, capsys):
     cfg = tmp_path / "config.py"
-    cfg.write_bytes(
-        b"\xef\xbb\xbfDEBUG = True\nSECRET_KEY = 'password'\n"
-    )
+    cfg.write_bytes(b"\xef\xbb\xbfDEBUG = True\nSECRET_KEY = 'password'\n")
     assert main([str(cfg), "--json"]) == 1
     captured = capsys.readouterr()
     assert "Error parsing" not in captured.err
@@ -69,27 +69,31 @@ def test_empty_config_is_checked_not_help(capsys):
 
 
 def test_explicit_zero_cookie_flags_fail_ci(capsys):
- rc = main([
-  "--config",
-  'DEBUG=False,TESTING=False,SECRET_KEY="a-long-random-secret-key-value-8f3a",'
-  "SESSION_COOKIE_SECURE=0,SESSION_COOKIE_HTTPONLY=0,"
-  "SESSION_COOKIE_SAMESITE='Lax',MAX_CONTENT_LENGTH=16777216,"
-  "PREFERRED_URL_SCHEME='https'",
- ])
- out = capsys.readouterr().out
- assert rc == 1
- assert "[MEDIUM] SESSION_COOKIE_SECURE" in out
- assert "[MEDIUM] SESSION_COOKIE_HTTPONLY" in out
+    rc = main(
+        [
+            "--config",
+            'DEBUG=False,TESTING=False,SECRET_KEY="a-long-random-secret-key-value-8f3a",'
+            "SESSION_COOKIE_SECURE=0,SESSION_COOKIE_HTTPONLY=0,"
+            "SESSION_COOKIE_SAMESITE='Lax',MAX_CONTENT_LENGTH=16777216,"
+            "PREFERRED_URL_SCHEME='https'",
+        ]
+    )
+    out = capsys.readouterr().out
+    assert rc == 1
+    assert "[MEDIUM] SESSION_COOKIE_SECURE" in out
+    assert "[MEDIUM] SESSION_COOKIE_HTTPONLY" in out
 
 
 def test_omitted_httponly_uses_flasks_secure_default(capsys):
-    rc = main([
-        "--config",
-        'DEBUG=False,TESTING=False,SECRET_KEY="a-long-random-secret-key-value-8f3a",'
-        "SESSION_COOKIE_SECURE=True,SESSION_COOKIE_SAMESITE='Lax',"
-        "MAX_CONTENT_LENGTH=16777216,PERMANENT_SESSION_LIFETIME=604800,"
-        "PREFERRED_URL_SCHEME='https'",
-    ])
+    rc = main(
+        [
+            "--config",
+            'DEBUG=False,TESTING=False,SECRET_KEY="a-long-random-secret-key-value-8f3a",'
+            "SESSION_COOKIE_SECURE=True,SESSION_COOKIE_SAMESITE='Lax',"
+            "MAX_CONTENT_LENGTH=16777216,PERMANENT_SESSION_LIFETIME=604800,"
+            "PREFERRED_URL_SCHEME='https'",
+        ]
+    )
     out = capsys.readouterr().out
     assert rc == 0
     assert "SESSION_COOKIE_HTTPONLY" not in out
@@ -98,13 +102,15 @@ def test_omitted_httponly_uses_flasks_secure_default(capsys):
 def test_bare_false_word_is_parsed_as_false(capsys):
     # Regression: `DEBUG=false` used to become the string "false" (truthy) and
     # report a HIGH finding for a config that disables debugging.
-    rc = main([
-        "--config",
-        'DEBUG=false,TESTING=false,SECRET_KEY="a-long-random-secret-key-value-8f3a",'
-        "SESSION_COOKIE_SECURE=true,SESSION_COOKIE_HTTPONLY=true,"
-        "SESSION_COOKIE_SAMESITE='Lax',MAX_CONTENT_LENGTH=16777216,"
-        "PERMANENT_SESSION_LIFETIME=604800,PREFERRED_URL_SCHEME='https'",
-    ])
+    rc = main(
+        [
+            "--config",
+            'DEBUG=false,TESTING=false,SECRET_KEY="a-long-random-secret-key-value-8f3a",'
+            "SESSION_COOKIE_SECURE=true,SESSION_COOKIE_HTTPONLY=true,"
+            "SESSION_COOKIE_SAMESITE='Lax',MAX_CONTENT_LENGTH=16777216,"
+            "PERMANENT_SESSION_LIFETIME=604800,PREFERRED_URL_SCHEME='https'",
+        ]
+    )
     assert rc == 0
     assert "No security issues" in capsys.readouterr().out
 
@@ -115,13 +121,15 @@ def test_bare_true_word_is_parsed_as_true(capsys):
 
 
 def test_missing_permanent_lifetime_fails(capsys):
-    rc = main([
-        "--config",
-        'DEBUG=False,TESTING=False,SECRET_KEY="a-long-random-secret-key-value-8f3a",'
-        "SESSION_COOKIE_SECURE=True,SESSION_COOKIE_HTTPONLY=True,"
-        "SESSION_COOKIE_SAMESITE='Lax',MAX_CONTENT_LENGTH=16777216,"
-        "PREFERRED_URL_SCHEME='https'",
-    ])
+    rc = main(
+        [
+            "--config",
+            'DEBUG=False,TESTING=False,SECRET_KEY="a-long-random-secret-key-value-8f3a",'
+            "SESSION_COOKIE_SECURE=True,SESSION_COOKIE_HTTPONLY=True,"
+            "SESSION_COOKIE_SAMESITE='Lax',MAX_CONTENT_LENGTH=16777216,"
+            "PREFERRED_URL_SCHEME='https'",
+        ]
+    )
     out = capsys.readouterr().out
     assert rc == 1
     assert "[MEDIUM] PERMANENT_SESSION_LIFETIME" in out
@@ -129,14 +137,16 @@ def test_missing_permanent_lifetime_fails(capsys):
 
 
 def test_json_output_is_valid_for_a_clean_config(capsys):
-    rc = main([
-        "--config",
-        'DEBUG=False,TESTING=False,SECRET_KEY="a-long-random-secret-key-value-8f3a",'
-        "SESSION_COOKIE_SECURE=True,SESSION_COOKIE_HTTPONLY=True,"
-        "SESSION_COOKIE_SAMESITE='Lax',MAX_CONTENT_LENGTH=16777216,"
-        "PERMANENT_SESSION_LIFETIME=604800,PREFERRED_URL_SCHEME='https'",
-        "--json",
-    ])
+    rc = main(
+        [
+            "--config",
+            'DEBUG=False,TESTING=False,SECRET_KEY="a-long-random-secret-key-value-8f3a",'
+            "SESSION_COOKIE_SECURE=True,SESSION_COOKIE_HTTPONLY=True,"
+            "SESSION_COOKIE_SAMESITE='Lax',MAX_CONTENT_LENGTH=16777216,"
+            "PERMANENT_SESSION_LIFETIME=604800,PREFERRED_URL_SCHEME='https'",
+            "--json",
+        ]
+    )
     out = capsys.readouterr().out
     assert rc == 0
     assert json.loads(out) == []

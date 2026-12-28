@@ -1,8 +1,10 @@
 """CLI entry point: python -m flask_security_check OR flask-security-check."""
+
 from __future__ import annotations
 
 import argparse
 import ast
+import logging
 import sys
 
 from .checks import check_config, summarize
@@ -13,25 +15,34 @@ _FALSE_WORDS = {"false", "no", "off"}
 _NULL_WORDS = {"none", "null"}
 
 
+logger = logging.getLogger("flask_security_check")
+
+
 def main(argv: list | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="flask-security-check",
         description="Check a Flask app's config for common security misconfigurations.",
     )
     parser.add_argument(
-        "source", nargs="?", default=None,
+        "source",
+        nargs="?",
+        default=None,
         help="Python source file containing Flask config (class Config: KEY = value or KEY = value).",
     )
     parser.add_argument(
-        "--config", dest="config_str", default=None,
+        "--config",
+        dest="config_str",
+        default=None,
         help='Config dict as KEY=value,KEY=value (e.g. DEBUG=True,SECRET_KEY="mykey").',
     )
     parser.add_argument(
-        "--json", action="store_true",
+        "--json",
+        action="store_true",
         help="Output findings as JSON.",
     )
     parser.add_argument(
-        "--warn-only", action="store_true",
+        "--warn-only",
+        action="store_true",
         help="Always exit 0, even when findings exist (default: exit 1 on findings).",
     )
     args = parser.parse_args(argv)
@@ -93,6 +104,7 @@ def main(argv: list | None = None) -> int:
         return 0
     if args.json:
         import json
+
         print(json.dumps(findings, indent=2))
     else:
         counts = summarize(findings)
